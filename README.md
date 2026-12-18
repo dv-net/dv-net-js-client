@@ -86,6 +86,38 @@ const status = await client.getWithdrawalProcessingStatus({
 });
 ```
 
+### Refunds for Blocked Transactions ↩️
+
+Estimate the network fee and the amount to receive before creating a refund:
+
+```typescript
+const estimate = await client.estimateRefund({
+  blockedTransactionId: '8a6f472c-9b59-419f-a101-07638cedc3fa',
+  destinationAddress: 'TXyz...'
+});
+```
+
+If `estimate.fee_covered` is `false`, top up `estimate.from_address` with `estimate.fee_shortage` of `estimate.fee_currency_id` before going further. When `estimate.activation_required` is `true`, the deposit address also has to be activated. Until the fee is covered, `sendRefundCode` and `createRefund` are rejected.
+
+If `estimate.code_required` is `true`, send a confirmation code to the wallet email and pass the code received by the payer to `createRefund`. For a refund to the original sender, skip `sendRefundCode` and omit `code`.
+
+```typescript
+await client.sendRefundCode({
+  blockedTransactionId: '8a6f472c-9b59-419f-a101-07638cedc3fa',
+  destinationAddress: 'TXyz...'
+});
+
+// After the payer provides the code from the email:
+const refund = await client.createRefund({
+  blockedTransactionId: '8a6f472c-9b59-419f-a101-07638cedc3fa',
+  destinationAddress: 'TXyz...',
+  code: '123456'
+});
+const currentRefund = await client.getRefund({ refundId: refund.id });
+```
+
+`getRefund` takes the refund request ID returned by `createRefund`, not the blocked transaction ID. A refund to the sender is `scheduled` and sent after the cooldown. A refund to another address is `pending_review` until the store owner approves it. Later statuses are `processing`, `completed`, `failed`, `rejected` and `canceled`.
+
 ### Delete Withdrawal from Processing 🗑️
 
 ```typescript

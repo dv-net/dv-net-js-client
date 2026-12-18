@@ -202,6 +202,59 @@ export interface WithdrawalResponse {
     created_at: string
 }
 
+export interface AmlBlockReason {
+    risk_type: string;
+    threshold: string;
+    value: string;
+}
+
+export interface RefundEstimateResponse {
+    blocked_transaction_id: string;
+    destination_address: string;
+    from_address: string;
+    amount: string;
+    currency_id: string;
+    estimated_fee: string | null;
+    fee_currency_id: string;
+    fee_from_amount: boolean;
+    amount_to_receive: string | null;
+    fee_covered: boolean;
+    fee_balance: string | null;
+    fee_shortage: string | null;
+    activation_required: boolean;
+    requires_review: boolean;
+    code_required: boolean;
+}
+
+export interface RefundResponse {
+    id: string;
+    blocked_transaction_id: string;
+    wallet_id: string;
+    store_id: string;
+    transfer_id: string | null;
+    destination_address: string;
+    status: string;
+    email: string | null;
+    auth_method: string;
+    reviewed_at: string | null;
+    created_at: string;
+    updated_at: string | null;
+    transaction_id: string;
+    tx_hash: string;
+    amount: string;
+    amount_usd: string | null;
+    currency_id: string;
+    currency_code: string;
+    blockchain: string;
+    from_address: string;
+    to_address: string;
+    risk_level: string;
+    score: string;
+    block_reasons: AmlBlockReason[] | null;
+    execute_after?: string;
+    last_error?: string;
+}
+
 // HTTP Client interface
 export interface HttpClient {
     request<T = any>(config: {
@@ -227,6 +280,10 @@ export interface EndpointsConfig {
     initializeTransfer?: string;
     hotWalletBalances?: string;
     deleteWithdrawalFromProcessing?: string; // template: /api/v1/external/withdrawal-from-processing/{id}
+    estimateRefund?: string; // template: /api/v1/external/blocked-transactions/{blockedTransactionId}/refund/estimate
+    sendRefundCode?: string; // template: /api/v1/external/blocked-transactions/{blockedTransactionId}/refund/send-code
+    createRefund?: string; // template: /api/v1/external/blocked-transactions/{blockedTransactionId}/refund
+    getRefund?: string; // template: /api/v1/external/refunds/{refundId}
 }
 
 // Client options
@@ -277,4 +334,36 @@ export interface DeleteWithdrawalFromProcessingParams {
     xApiKey?: string;
     endpoint?: string;
     host?: string;
+}
+
+export interface EstimateRefundParams {
+    blockedTransactionId: string;
+    destinationAddress: string;
+    xApiKey?: string;
+    host?: string;
+    endpoint?: string;
+}
+
+export interface SendRefundCodeParams {
+    blockedTransactionId: string;
+    destinationAddress: string;
+    xApiKey?: string;
+    host?: string;
+    endpoint?: string;
+}
+
+export interface CreateRefundParams {
+    blockedTransactionId: string;
+    destinationAddress: string;
+    code?: string;
+    xApiKey?: string;
+    host?: string;
+    endpoint?: string;
+}
+
+export interface GetRefundParams {
+    refundId: string;
+    xApiKey?: string;
+    host?: string;
+    endpoint?: string;
 }

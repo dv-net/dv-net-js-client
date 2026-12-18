@@ -7,11 +7,17 @@ import {
     GetWithdrawalProcessingStatusParams,
     GetStoreCurrenciesRatesParams,
     DeleteWithdrawalFromProcessingParams,
+    EstimateRefundParams,
+    SendRefundCodeParams,
+    CreateRefundParams,
+    GetRefundParams,
     TotalExchangeBalanceResponse,
     ExternalAddressesResponse,
     CurrencyRateResponse,
     ProcessingWithdrawalResponse,
     WithdrawalResponse,
+    RefundEstimateResponse,
+    RefundResponse,
     Account,
     ProcessingWalletBalance,
     Currency,
@@ -41,6 +47,10 @@ export class MerchantClient {
         withdrawalProcessingStatus: '/api/v1/external/withdrawal-from-processing/{withdrawalId}',
         deleteWithdrawalFromProcessing: '/api/v1/external/withdrawal-from-processing/{id}',
         hotWalletBalances: '/api/v1/external/wallet/balance/hot',
+        estimateRefund: '/api/v1/external/blocked-transactions/{blockedTransactionId}/refund/estimate',
+        sendRefundCode: '/api/v1/external/blocked-transactions/{blockedTransactionId}/refund/send-code',
+        createRefund: '/api/v1/external/blocked-transactions/{blockedTransactionId}/refund',
+        getRefund: '/api/v1/external/refunds/{refundId}',
     };
 
     constructor(options: MerchantClientOptions) {
@@ -137,6 +147,59 @@ export class MerchantClient {
             id: params.id
         });
         await this.sendRequest('DELETE', url, undefined, {'x-api-key': actualXApiKey});
+    }
+
+    async estimateRefund(params: EstimateRefundParams): Promise<RefundEstimateResponse> {
+        const [actualHost, actualXApiKey] = this.getActualRequestParams(params.xApiKey, params.host);
+        const url = params.endpoint || this.buildUrl(actualHost, 'estimateRefund', {
+            blockedTransactionId: encodeURIComponent(params.blockedTransactionId),
+        });
+        return await this.sendRequest(
+            'POST',
+            url,
+            { destination_address: params.destinationAddress },
+            { 'Content-Type': 'application/json', 'x-api-key': actualXApiKey }
+        );
+    }
+
+    async sendRefundCode(params: SendRefundCodeParams): Promise<void> {
+        const [actualHost, actualXApiKey] = this.getActualRequestParams(params.xApiKey, params.host);
+        const url = params.endpoint || this.buildUrl(actualHost, 'sendRefundCode', {
+            blockedTransactionId: encodeURIComponent(params.blockedTransactionId),
+        });
+        await this.sendRequest(
+            'POST',
+            url,
+            { destination_address: params.destinationAddress },
+            { 'Content-Type': 'application/json', 'x-api-key': actualXApiKey }
+        );
+    }
+
+    async createRefund(params: CreateRefundParams): Promise<RefundResponse> {
+        const [actualHost, actualXApiKey] = this.getActualRequestParams(params.xApiKey, params.host);
+        const url = params.endpoint || this.buildUrl(actualHost, 'createRefund', {
+            blockedTransactionId: encodeURIComponent(params.blockedTransactionId),
+        });
+        const body: Record<string, string> = {
+            destination_address: params.destinationAddress,
+        };
+        if (params.code !== undefined) {
+            body.code = params.code;
+        }
+        return await this.sendRequest(
+            'POST',
+            url,
+            body,
+            { 'Content-Type': 'application/json', 'x-api-key': actualXApiKey }
+        );
+    }
+
+    async getRefund(params: GetRefundParams): Promise<RefundResponse> {
+        const [actualHost, actualXApiKey] = this.getActualRequestParams(params.xApiKey, params.host);
+        const url = params.endpoint || this.buildUrl(actualHost, 'getRefund', {
+            refundId: encodeURIComponent(params.refundId),
+        });
+        return await this.sendRequest('GET', url, undefined, { 'x-api-key': actualXApiKey });
     }
 
     async getHotWalletBalances(
